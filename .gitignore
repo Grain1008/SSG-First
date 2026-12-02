@@ -1,0 +1,11 @@
+# 答辩与素材：不放进公开仓库
+部署包/
+*.zip
+*.pptx
+*.pdf
+答辩PPT-思路.md
+答辩讲稿与个人化清单.md
+UI-*.png
+预览-*.png
+.DS_Store
+Thumbs.db

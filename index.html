@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>听见课堂 · 演示版</title>
+<meta name="theme-color" content="#1f6feb">
+<meta name="description" content="课堂实时字幕、术语纠正与结构化笔记">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="听见课堂">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #14171c;
+    --ink-2: #4a5261;
+    --ink-3: #7c8595;
+    --line: #e3e6ec;
+    --brand: #1f6feb;
+    --brand-ink: #ffffff;
+    --mark: #fff3b8;
+    --ok: #0f7b4f;
+    --warn: #b45309;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 9px 14px; transition: .15s; }
+  button:hover { border-color: #c9ced8; background: #fafbfc; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #a7c3ff; outline-offset: 1px; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
+  button.primary:hover { background: #1a60cf; }
+  button.small { padding: 6px 11px; font-size: 14px; }
+  button.rec { background: #d92d20; border-color: #d92d20; color: #fff; font-weight: 600; }
+  button.rec:hover { background: #b42318; }
+  code { background: #eef1f6; padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+
+  header.top {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 22px; background: #fff; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .logo { font-size: 19px; font-weight: 700; letter-spacing: .3px; }
+  .logo span { font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 8px; border: 1px solid var(--line); padding: 2px 7px; border-radius: 20px; }
+  .spacer { flex: 1; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 18px; padding: 18px 22px 60px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
+  .card-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .card-h h2 { font-size: 16px; margin: 0; }
+  .hint { font-size: 13px; color: var(--ink-3); }
+  .tip { font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .row-inline { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+
+  textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font: inherit; color: var(--ink); background: #fcfcfd; resize: vertical; }
+  #input { min-height: 170px; font-size: 16px; line-height: 1.75; }
+  .terms { min-height: 270px; font: 13px/1.7 Consolas, "Cascadia Mono", monospace; }
+  .notes { min-height: 320px; font: 14px/1.8 Consolas, "Cascadia Mono", monospace; background: #fbfcfe; }
+  .input { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; background: #fcfcfd; }
+
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat em { font-style: normal; font-size: 12.5px; color: var(--ink-3); }
+  .stat.hl b { color: var(--ok); }
+
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; margin-left: auto; }
+  .seg button { border: 0; border-radius: 0; padding: 5px 12px; font-size: 13.5px; background: #fff; color: var(--ink-2); }
+  .seg button.on { background: #eef4ff; color: var(--brand); font-weight: 600; }
+
+  .live-box { margin-top: 10px; min-height: 118px; max-height: 260px; overflow: auto; border: 1px dashed #cfd6e2; border-radius: 12px; padding: 14px 16px; background: #fbfcfe; }
+  .live-empty { color: var(--ink-3); font-size: 14px; }
+  .live-line { font-size: 21px; line-height: 1.6; margin-bottom: 6px; }
+  .live-line.interim { color: var(--ink-3); }
+  .live-line mark { background: var(--mark); }
+
+  .api-box { margin-top: 12px; }
+  .api-box summary { cursor: pointer; font-size: 13.5px; color: var(--ink-2); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  .grid2 label { font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+  .grid2 .span2 { grid-column: 1 / -1; }
+
+  .subs { max-height: 470px; overflow: auto; }
+  .line { display: grid; grid-template-columns: 66px 1fr 34px; gap: 12px; padding: 7px 0; border-bottom: 1px dashed #eef0f4; align-items: start; }
+  .line:last-child { border-bottom: 0; }
+  .line .t { font: 12.5px Consolas, monospace; color: var(--ink-3); padding-top: 5px; }
+  .line .x { font-size: 19px; line-height: 1.7; }
+  .line .raw { font-size: 14px; color: var(--ink-3); text-decoration: line-through; }
+  .line.flash { animation: flash 1.4s ease-out; }
+  @keyframes flash { 0% { background: #fff7d6; } 100% { background: transparent; } }
+  mark { background: var(--mark); padding: 0 2px; border-radius: 3px; }
+  .both .x { font-size: 17px; }
+
+  .edit-btn { border: 0; background: transparent; color: var(--ink-3); font-size: 15px; padding: 4px 6px; opacity: .55; }
+  .edit-btn:hover { opacity: 1; background: #eef1f6; }
+  .editor textarea { min-height: 64px; font-size: 17px; line-height: 1.6; }
+  .editor .row { margin-top: 6px; }
+
+  .howto h3 { margin: 0 0 8px; font-size: 14.5px; }
+  .howto ol { margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--ink-2); }
+  .howto li { margin-bottom: 6px; }
+
+  #projection { position: fixed; inset: 0; background: #0a0a0b; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 6vw; }
+  #projText { color: #fff; font-size: clamp(26px, 4.2vw, 58px); line-height: 1.55; font-weight: 600; max-height: 82vh; overflow: hidden; }
+  #projText .p-line { opacity: .38; transition: opacity .25s; margin-bottom: .18em; }
+  #projText .p-line.now { opacity: 1; }
+  .proj-hint { position: absolute; bottom: 22px; right: 28px; color: #6b7280; font-size: 14px; }
+
+  .modal { position: fixed; inset: 0; background: rgba(10,12,16,.45); z-index: 120; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal .box { background: #fff; border-radius: 16px; max-width: 640px; width: 100%; max-height: 84vh; overflow: auto; padding: 22px 26px; }
+  .modal h2 { margin: 0 0 10px; font-size: 18px; }
+  .modal h3 { font-size: 15px; margin: 16px 0 6px; }
+  .modal p, .modal li { font-size: 14.5px; color: var(--ink-2); }
+  .diff { background: #f7f9fc; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 16px; margin: 10px 0; }
+  .diff .to { color: var(--ok); font-weight: 600; }
+  .diff .from { color: #b42318; text-decoration: line-through; }
+  .diff .pair { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 14px; color: var(--ink-2); }
+  .diff .pair > span { flex: none; width: 18px; }
+  .diff .pair input { flex: 1; }
+  .hidden { display: none !important; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 26px; background: #14171c; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 200; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 80vw; }
+  .toast.show { opacity: 1; }
+  .state-ok { color: var(--ok); }
+  .state-err { color: #b42318; }
+  .state-live { color: var(--brand); font-weight: 600; }
+
+  /* 手机上（装到主屏后也是这套样式） */
+  @media (max-width: 640px) {
+    header.top { padding: 10px 14px; }
+    .logo { font-size: 17px; }
+    .logo span { display: none; }
+    main { padding: 12px 12px 40px; gap: 12px; }
+    .card { padding: 14px; }
+    .line { grid-template-columns: 52px minmax(0, 1fr) 32px; gap: 8px; }
+    .line .x { font-size: 18px; }
+    .line .t { font-size: 11.5px; }
+    .live-line { font-size: 19px; }
+    .card-h h2 { font-size: 15.5px; }
+    .row-inline { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo">听见课堂<span>演示版</span></div>
+  <div class="spacer"></div>
+  <button id="btnProject" class="ghost">投屏演示</button>
+  <button id="btnHelp" class="ghost">使用说明</button>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <div class="card-h">
+        <h2>① 课堂文字</h2>
+        <span class="hint">粘贴转写稿，或把 .txt / .srt 文件拖进下面的框</span>
+      </div>
+      <textarea id="input" placeholder="把课堂录音的转写文字贴进来，例如从通义听悟导出的文本……&#10;&#10;不知道贴什么？点「加载示例课堂」，或者用下面的实时听写。"></textarea>
+      <div class="row">
+        <button id="btnSample" class="ghost">加载示例课堂</button>
+        <button id="btnFile" class="ghost">打开文件…</button>
+        <input type="file" id="file" accept=".txt,.srt,.md" hidden>
+        <button id="btnClear" class="ghost">清空</button>
+        <span class="spacer"></span>
+        <button id="btnRun" class="primary">生成字幕与笔记 &nbsp;Ctrl+↵</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>② 实时听写</h2>
+        <span class="hint">对着麦克风说话，边说边出字</span>
+        <div class="seg" id="liveSeg">
+          <button data-mode="browser" class="on">浏览器听写</button>
+          <button data-mode="api">接口听写</button>
+        </div>
+      </div>
+      <div class="row">
+        <button id="btnLive" class="primary">开始听写</button>
+        <span id="liveState" class="hint">未开始</span>
+        <span class="spacer"></span>
+        <span id="liveCount" class="hint"></span>
+        <button id="btnLiveToInput" class="ghost small hidden">写入上方并生成</button>
+        <button id="btnLiveClear" class="ghost small">清空</button>
+      </div>
+      <div id="liveBox" class="live-box">
+        <div class="live-empty">点「开始听写」，说一句话试试。停止后点「写入上方并生成」，就能接着做术语纠正和笔记。</div>
+      </div>
+      <details id="apiBox" class="api-box">
+        <summary>接口听写设置（浏览器听写用不了时再填）</summary>
+        <div class="grid2">
+          <label>接口地址
+            <input id="apiUrl" class="input" value="https://api.siliconflow.cn/v1/audio/transcriptions">
+          </label>
+          <label>模型名
+            <input id="apiModel" class="input" value="FunAudioLLM/SenseVoiceSmall">
+          </label>
+          <label class="span2">API Key
+            <input id="apiKey" class="input" type="password" placeholder="sk-... 只保存在你本机浏览器里">
+          </label>
+        </div>
+        <p class="tip" style="margin:8px 0 0">每 6 秒把一段音频发到这个接口，约 7 秒后出字。如果浏览器报「跨域被拒」，说明这个服务不允许网页直接调，换成浏览器听写，或找支持 CORS 的接口。</p>
+      </details>
+    </div>
+
+    <div id="result" class="hidden">
+      <div class="stats" id="stats"></div>
+
+      <div class="card">
+        <div class="card-h">
+          <h2>③ 字幕（术语已纠正）</h2>
+          <span class="hint">每行右边的 ✎ 可以手工改，改完能把这次修正记进术语表</span>
+          <div class="seg" id="viewSeg">
+            <button data-view="fixed" class="on">只看纠正后</button>
+            <button data-view="both">前后对照</button>
+          </div>
+        </div>
+        <div id="subs" class="subs"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <h2>④ 结构化笔记</h2>
+          <div class="row-inline">
+            <button id="btnPrompt" class="ghost small">复制大模型提示词</button>
+            <button id="btnCopyNote" class="ghost small">复制笔记</button>
+            <button id="btnSaveNote" class="primary small">导出 .md</button>
+          </div>
+        </div>
+        <textarea id="notes" class="notes" spellcheck="false"></textarea>
+        <p class="tip" style="margin:10px 0 0">规则版笔记已自动生成。想要更像人写的，点「复制大模型提示词」，贴进 DeepSeek 网页版，再把结果粘回上面的框。</p>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <div class="card-h">
+        <h2>术语表</h2>
+        <span class="hint" id="termCount"></span>
+      </div>
+      <p class="tip">一行一条：<code>错写法|另一种错写法 =&gt; 正确写法</code><br>改了会自动保存在本机浏览器里。</p>
+      <textarea id="terms" class="terms" spellcheck="false"></textarea>
+      <div class="row">
+        <button id="btnTermsReset" class="ghost small">恢复默认</button>
+        <span class="spacer"></span>
+        <button id="btnSaveTable" class="ghost small">导出对照表</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>课程名</h2><span class="hint">用于笔记标题</span></div>
+      <input id="course" class="input" value="数据结构">
+    </div>
+
+    <div class="card howto">
+      <h3>这个演示在证明什么</h3>
+      <ol>
+        <li><b>实时</b>：说一句话，字幕两三秒内出现。</li>
+        <li><b>术语</b>：通用转写写错的专业词，被术语表救回来。</li>
+        <li><b>复核闭环</b>：老师改一处，整节课同类错自动跟着改对。</li>
+        <li><b>笔记</b>：字幕只是中间产物，能复习的才是成品。</li>
+      </ol>
+    </div>
+  </aside>
+</main>
+
+<div id="projection" class="hidden">
+  <div id="projText"></div>
+  <div class="proj-hint">Esc 退出 &nbsp;·&nbsp; 空格 暂停/继续</div>
+</div>
+
+<div id="help" class="modal hidden">
+  <div class="box">
+    <h2>怎么用（四步）</h2>
+    <ol>
+      <li><b>拿文字</b>：点「开始听写」直接说，或者说不了就用「加载示例课堂」；也可以用通义听悟导出文本再粘贴。</li>
+      <li><b>点生成</b>：右侧术语表默认带了一批计算机课程常错词，也能自己加。</li>
+      <li><b>看纠正</b>：字幕里标黄的就是被改对的术语，切「前后对照」能看到原来错成什么样。</li>
+      <li><b>复核</b>：哪一行还不满意，点行尾 ✎ 改，改完可以选择「记进术语表」，剩下的同类错会一起改对。</li>
+    </ol>
+
+    <h3>实时听写怎么选</h3>
+    <p><b>浏览器听写</b>：零配置，用 Edge 或 Chrome 打开，允许麦克风即可。国内 Chrome 常常连不上，换 Edge。<br>
+      <b>接口听写</b>：你自己有语音识别接口（比如硅基流动、阿里云）时用，填地址、模型名、Key，每 6 秒上传一段。</p>
+
+    <h3>投屏演示</h3>
+    <p>全屏黑底大字，逐句出现，模拟教室投影上的实时字幕。<code>Esc</code> 退出，<code>空格</code> 暂停。</p>
+
+    <div class="row"><span class="spacer"></span><button id="btnHelpClose" class="primary small">知道了</button></div>
+  </div>
+</div>
+
+<div id="fixModal" class="modal hidden">
+  <div class="box">
+    <h2>这次修改，要不要记进术语表？</h2>
+    <p class="tip">记进去之后，本节课其他位置的同一个错会一起改对，下次打开也还在。</p>
+    <div class="diff" id="fixDiff">
+      <label class="pair"><span>错</span><input id="fixOld" class="input" spellcheck="false" autocomplete="off"></label>
+      <label class="pair"><span>对</span><input id="fixNew" class="input" spellcheck="false" autocomplete="off"></label>
+      <p class="tip" id="fixContext" style="margin:8px 0 0"></p>
+      <p class="tip" id="fixImpact" style="margin:6px 0 0"></p>
+      <p class="tip" style="margin:4px 0 0">词对太短会误改别的句子，可以在这里补成完整术语。</p>
+    </div>
+    <div class="row">
+      <span class="spacer"></span>
+      <button id="fixCancel" class="ghost small">取消</button>
+      <button id="fixOnce" class="ghost small">只改这一行</button>
+      <button id="fixAlways" class="primary small">记进术语表</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="terms.js"></script>
+<script src="sample.js"></script>
+<script src="core.js"></script>
+<script src="live.js"></script>
+<script src="app.js"></script>
+<script>
+  /* 离线缓存：只在 https 或 localhost 下注册（file:// 打开时浏览器会拒绝） */
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var h = location.hostname;
+    if (location.protocol !== 'https:' && h !== 'localhost' && h !== '127.0.0.1') return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () { });
+    });
+  })();
+</script>
+</body>
+</html>
